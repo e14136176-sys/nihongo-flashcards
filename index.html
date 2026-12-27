@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>日文單字卡</title>
+    <link rel="stylesheet" href="css/styles.css" />
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="top">
+        <div>
+          <p class="eyebrow">Nihongo Flashcards</p>
+          <h1>日文單字卡</h1>
+        </div>
+        <div class="top-actions">
+          <label class="file-btn">
+            匯入 Excel
+            <input id="file-input" type="file" accept=".xlsx,.xls,.csv" hidden />
+          </label>
+          <a class="ghost-btn" href="data/template.csv" download>下載範本</a>
+        </div>
+      </header>
+
+      <section class="toolbar">
+        <div class="tabs" id="category-tabs"></div>
+        <div class="mode-row">
+          <label for="quiz-mode">出題方式</label>
+          <select id="quiz-mode">
+            <option value="auto">漢字＋其一，按按鈕公布另一個</option>
+            <option value="kanji-only">只看漢字，公布拼音與中文</option>
+            <option value="show-reading">漢字＋拼音，公布中文</option>
+            <option value="show-meaning">漢字＋中文，公布拼音</option>
+          </select>
+        </div>
+      </section>
+
+      <main class="stage">
+        <p id="status" class="status">尚未載入單字。可匯入 Excel，或先用示範單字練習。</p>
+
+        <article class="card" id="card">
+          <p class="pos-chip" id="pos-chip">名詞</p>
+          <p class="kanji" id="kanji">学校</p>
+          <p class="clue" id="clue">がっこう</p>
+          <div class="answer hidden" id="answer">
+            <p class="answer-label">答案</p>
+            <p class="answer-body" id="answer-body"></p>
+          </div>
+          <div class="card-actions">
+            <button type="button" class="primary" id="reveal-btn">公布答案</button>
+            <button type="button" class="secondary" id="next-btn">下一張</button>
+          </div>
+        </article>
+
+        <div class="nav">
+          <button type="button" class="text-btn" id="prev-btn">上一張</button>
+          <p id="progress">0 / 0</p>
+          <button type="button" class="text-btn" id="shuffle-btn">打亂順序</button>
+        </div>
+      </main>
+
+      <footer>
+        <p>
+          Excel 欄位建議：<strong>詞性</strong>、<strong>漢字</strong>、<strong>拼音</strong>、<strong>中文</strong>。
+          詞性請用：名詞、動詞、形容詞、其他。沒有漢字的單字會用假名當正面。
+        </p>
+        <p class="hint">空白鍵公布答案，左右方向鍵切換卡片。</p>
+      </footer>
+    </div>
+
+    <script src="js/sample-data.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

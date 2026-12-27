@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日文單字卡測驗</title>
+
+    <!-- SheetJS：讀取 Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Microsoft JhengHei", Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa, #e8eef5);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            width: min(900px, 92%);
+            margin: 40px auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #34495e;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 18px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+
+        .upload-area {
+            text-align: center;
+        }
+
+        input[type="file"] {
+            margin: 15px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        button {
+            border: none;
+            padding: 11px 20px;
+            border-radius: 10px;
+            background: #4a90e2;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #357abd;
+            transform: translateY(-2px);
+        }
+
+        .mode-button.active {
+            background: #27ae60;
+        }
+
+        .card {
+            min-height: 280px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: linear-gradient(135deg, #ffffff, #f7f9fc);
+            border: 2px solid #e1e8ed;
+            border-radius: 20px;
+            padding: 30px;
+        }
+
+        .question-label {
+            color: #888;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+
+        .word {
+            font-size: 42px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 10px 0;
+        }
+
+        .kana {
+            font-size: 24px;
+            color: #7f8c8d;
+            margin-bottom: 20px;
+        }
+
+        .answer {
+            font-size: 28px;
+            color: #27ae60;
+            min-height: 45px;
+            margin: 15px;
+        }
+
+        .hidden-answer {
+            visibility: hidden;
+        }
+
+        .answer-input {
+            width: min(450px, 90%);
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 18px;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        .result {
+            font-size: 18px;
+            font-weight: bold;
+            min-height: 30px;
+            margin-top: 10px;
+        }
+
+        .correct {
+            color: #27ae60;
+        }
+
+        .wrong {
+            color: #e74c3c;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+            font-size: 18px;
+        }
+
+        .stat-number {
+            font-size: 28px;
+            font-weight: bold;
+            display: block;
+            margin-top: 5px;
+        }
+
+        .info {
+            text-align: center;
+            color: #777;
+        }
+
+        @media (max-width: 600px) {
+            .word {
+                font-size: 32px;
+            }
+
+            .container {
+                margin: 20px auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🇯🇵 日文單字卡測驗</h1>
+
+    <!-- Excel 匯入 -->
+    <div class="panel upload-area">
+        <h2>📂 匯入單字 Excel</h2>
+        <p>請選擇 .xlsx 或 .xls 檔案</p>
+        <input type="file" id="excelFile" accept=".xlsx,.xls">
+
+        <p class="info" id="fileInfo">
+            尚未載入單字
+        </p>
+    </div>
+
+    <!-- 模式選擇 -->
+    <div class="panel">
+        <h2 style="text-align:center;">測驗模式</h2>
+
+        <div class="controls">
+            <button class="mode-button active" id="jpToZhBtn">
+                日文 → 中文
+            </button>
+
+            <button class="mode-button" id="zhToJpBtn">
+                中文 → 日文
+            </button>
+
+            <button id="randomBtn">
+                🔀 隨機出題
+            </button>
+        </div>
+    </div>
+
+    <!-- 單字卡 -->
+    <div class="panel">
+        <div class="card">
+
+            <div class="question-label" id="questionLabel">
+                請先載入 Excel
+            </div>
+
+            <div class="word" id="word">
+                日文單字
+            </div>
+
+            <div class="kana" id="kana"></div>
+
+            <input
+                type="text"
+                class="answer-input"
+                id="answerInput"
+                placeholder="輸入你的答案..."
+                disabled
+            >
+
+            <div class="result" id="result"></div>
+
+            <div class="answer hidden-answer" id="answer">
+                答案
+            </div>
+
+            <div class="controls">
+                <button id="checkBtn" disabled>✓ 檢查答案</button>
+                <button id="showBtn" disabled>👀 顯示答案</button>
+                <button id="nextBtn" disabled>下一題 →</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 統計 -->
+    <div class="panel">
+        <div class="stats">
+            <div>
+                答對
+                <span class="stat-number correct" id="correctCount">0</span>
+            </div>
+
+            <div>
+                答錯
+                <span class="stat-number wrong" id="wrongCount">0</span>
+            </div>
+
+            <div>
+                總題數
+                <span class="stat-number" id="totalCount">0</span>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<script>
+    // =========================
+    // 全域變數
+    // =========================
+
+    let vocabulary = [];
+    let currentWord = null;
+    let mode = "jpToZh";
+
+    let correctCount = 0;
+    let wrongCount = 0;
+
+
+    // =========================
+    // 取得 HTML 元素
+    // =========================
+
+    const excelFile = document.getElementById("excelFile");
+
+    const wordElement = document.getElementById("word");
+    const kanaElement = document.getElementById("kana");
+    const answerElement = document.getElementById("answer");
+    const answerInput = document.getElementById("answerInput");
+
+    const questionLabel = document.getElementById("questionLabel");
+    const resultElement = document.getElementById("result");
+
+    const correctElement = document.getElementById("correctCount");
+    const wrongElement = document.getElementById("wrongCount");
+    const totalElement = document.getElementById("totalCount");
+
+    const checkBtn = document.getElementById("checkBtn");
+    const showBtn = document.getElementById("showBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    const jpToZhBtn = document.getElementById("jpToZhBtn");
+    const zhToJpBtn = document.getElementById("zhToJpBtn");
+    const randomBtn = document.getElementById("randomBtn");
+
+
+    // =========================
+    // 讀取 Excel
+    // =========================
+
+    excelFile.addEventListener("change", function(event) {
+
+        const file = event.target.files[0];
+
+        if (!file) return;
+
+        const reader = new FileReader();
+
+        reader.onload = function(e) {
+
+            const data = new Uint8Array(e.target.result);
+
+            const workbook = XLSX.read(data, {
+                type: "array"
+            });
+
+            // 讀取第一個工作表
+            const firstSheetName = workbook.SheetNames[0];
+
+            const worksheet =
+                workbook.Sheets[firstSheetName];
+
+            // 轉換成 JSON
+            const jsonData =
+                XLSX.utils.sheet_to_json(worksheet);
+
+            vocabulary = [];
+
+            jsonData.forEach(row => {
+
+                // 支援不同欄位名稱
+                // 自動清除 Excel 欄位名稱前後的空白與 Tab
+const cleanRow = {};
+
+Object.keys(row).forEach(key => {
+    cleanRow[key.trim()] = row[key];
+});
+
+// 讀取資料
+const kanji =
+    cleanRow["漢字"] ||
+    cleanRow["日文"] ||
+    "";
+
+const kana =
+    cleanRow["拼音"] ||
+    cleanRow["假名"] ||
+    cleanRow["讀音"] ||
+    "";
+
+const chinese =
+    cleanRow["中文"] ||
+    cleanRow["意思"] ||
+    "";
+
+const type =
+    cleanRow["詞性"] ||
+    "";
+
+
+                // 至少需要日文或中文
+                if (kanji || kana || chinese) {
+
+                    vocabulary.push({
+                        kanji: String(kanji).trim(),
+                        kana: String(kana).trim(),
+                        chinese: String(chinese).trim(),
+                        type: String(type).trim()
+                    });
+                }
+
+            });
+
+            document.getElementById("fileInfo").textContent =
+                `已成功載入 ${vocabulary.length} 個單字`;
+
+            if (vocabulary.length > 0) {
+
+                checkBtn.disabled = false;
+                showBtn.disabled = false;
+                nextBtn.disabled = false;
+                answerInput.disabled = false;
+
+                nextQuestion();
+            }
+        };
+
+        reader.readAsArrayBuffer(file);
+
+    });
+
+
+    // =========================
+    // 模式切換
+    // =========================
+
+    jpToZhBtn.addEventListener("click", function() {
+
+        mode = "jpToZh";
+
+        jpToZhBtn.classList.add("active");
+        zhToJpBtn.classList.remove("active");
+
+        if (vocabulary.length > 0) {
+            nextQuestion();
+        }
+    });
+
+
+    zhToJpBtn.addEventListener("click", function() {
+
+        mode = "zhToJp";
+
+        zhToJpBtn.classList.add("active");
+        jpToZhBtn.classList.remove("active");
+
+        if (vocabulary.length > 0) {
+            nextQuestion();
+        }
+    });
+
+
+    // =========================
+    // 隨機按鈕
+    // =========================
+
+    randomBtn.addEventListener("click", function() {
+
+        if (vocabulary.length > 0) {
+            nextQuestion();
+        }
+    });
+
+
+    // =========================
+    // 下一題
+    // =========================
+
+    nextBtn.addEventListener("click", nextQuestion);
+
+
+    function nextQuestion() {
+
+        if (vocabulary.length === 0) return;
+
+        // 隨機選擇單字
+        const randomIndex =
+            Math.floor(Math.random() * vocabulary.length);
+
+        currentWord = vocabulary[randomIndex];
+
+        // 清除上一題
+        answerInput.value = "";
+        resultElement.textContent = "";
+
+        answerElement.classList.add("hidden-answer");
+
+
+        if (mode === "jpToZh") {
+
+            questionLabel.textContent =
+                currentWord.type
+                ? `詞性：${currentWord.type}｜請輸入中文意思`
+                : "請輸入中文意思";
+
+            // 如果沒有漢字，就顯示假名
+            wordElement.textContent =
+                currentWord.kanji || currentWord.kana;
+
+            // 有漢字才另外顯示假名
+            if (
+                currentWord.kanji &&
+                currentWord.kana
+            ) {
+                kanaElement.textContent =
+                    currentWord.kana;
+            }
+            else {
+                kanaElement.textContent = "";
+            }
+
+            answerElement.textContent =
+                `答案：${currentWord.chinese}`;
+
+            answerInput.placeholder =
+                "請輸入中文意思...";
+
+        }
+        else {
+
+            questionLabel.textContent =
+                "請輸入日文單字";
+
+            wordElement.textContent =
+                currentWord.chinese;
+
+            kanaElement.textContent = "";
+
+            // 答案優先顯示漢字 + 假名
+            let japaneseAnswer = "";
+
+            if (currentWord.kanji) {
+                japaneseAnswer += currentWord.kanji;
+            }
+
+            if (currentWord.kana) {
+
+                if (japaneseAnswer) {
+                    japaneseAnswer +=
+                        `（${currentWord.kana}）`;
+                }
+                else {
+                    japaneseAnswer =
+                        currentWord.kana;
+                }
+            }
+
+            answerElement.textContent =
+                `答案：${japaneseAnswer}`;
+
+            answerInput.placeholder =
+                "請輸入日文...";
+        }
+
+        answerInput.focus();
+
+    }
+
+
+    // =========================
+    // 檢查答案
+    // =========================
+
+    checkBtn.addEventListener("click", checkAnswer);
+
+
+    // 按 Enter 也可以送出答案
+    answerInput.addEventListener("keydown", function(event) {
+
+        if (event.key === "Enter") {
+            checkAnswer();
+        }
+
+    });
+
+
+    function normalizeText(text) {
+
+        return String(text)
+            .trim()
+            .replace(/\s+/g, "")
+            .replace(/[，、]/g, ",")
+            .toLowerCase();
+
+    }
+
+
+    function checkAnswer() {
+
+        if (!currentWord) return;
+
+        const userAnswer =
+            normalizeText(answerInput.value);
+
+        if (!userAnswer) {
+
+            resultElement.textContent =
+                "請先輸入答案！";
+
+            resultElement.className =
+                "result wrong";
+
+            return;
+        }
+
+
+        let correctAnswers = [];
+
+        if (mode === "jpToZh") {
+
+            // 中文可能有多個意思
+            correctAnswers =
+                currentWord.chinese
+                    .split(/[、，,／/]/)
+                    .map(item => normalizeText(item));
+
+        }
+        else {
+
+            // 日文可接受漢字或假名
+            if (currentWord.kanji) {
+
+                correctAnswers.push(
+                    normalizeText(currentWord.kanji)
+                );
+
+            }
+
+            if (currentWord.kana) {
+
+                correctAnswers.push(
+                    normalizeText(currentWord.kana)
+                );
+
+            }
+        }
+
+
+        const isCorrect =
+            correctAnswers.includes(userAnswer);
+
+
+        if (isCorrect) {
+
+            correctCount++;
+
+            resultElement.textContent =
+                "🎉 答對了！";
+
+            resultElement.className =
+                "result correct";
+
+        }
+        else {
+
+            wrongCount++;
+
+            resultElement.textContent =
+                "❌ 答錯了，再加油！";
+
+            resultElement.className =
+                "result wrong";
+        }
+
+
+        answerElement.classList.remove(
+            "hidden-answer"
+        );
+
+        updateStats();
+
+    }
+
+
+    // =========================
+    // 顯示答案
+    // =========================
+
+    showBtn.addEventListener("click", function() {
+
+        if (!currentWord) return;
+
+        answerElement.classList.remove(
+            "hidden-answer"
+        );
+
+    });
+
+
+    // =========================
+    // 更新統計
+    // =========================
+
+    function updateStats() {
+
+        correctElement.textContent =
+            correctCount;
+
+        wrongElement.textContent =
+            wrongCount;
+
+        totalElement.textContent =
+            correctCount + wrongCount;
+
+    }
+
+</script>
+
+</body>
+</html>
